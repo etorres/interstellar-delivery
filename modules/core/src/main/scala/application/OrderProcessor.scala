@@ -24,13 +24,8 @@ final class OrderProcessor[F[_]: Monad](
   ): F[Option[Ship]] =
     val program =
       for
-        // 1. CHRONICLE: Check customs first
         _ <- customs.inspectCargo(cargo)
-
-        // 2. ASK/STATEFUL/TELL: Run the delivery
         _ <- shipping.deliver(planetName)
-
-        // 3. STATEFUL: Final check of the ship
         finalShip <- S.get
       yield finalShip
 

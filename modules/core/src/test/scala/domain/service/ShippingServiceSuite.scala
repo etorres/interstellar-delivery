@@ -13,17 +13,14 @@ import munit.FunSuite
 @SuppressWarnings(Array("org.wartremover.warts.Any", "org.wartremover.warts.OptionPartial"))
 final class ShippingServiceSuite extends FunSuite:
   test("should ship a cargo"):
-    // 1. Setup initial conditions
     val mars = Planet("Mars", 100)
     val initialState = TestState(
       ship = Ship(fuel = 50, name = "Test Shuttle"),
       map = StarMap(Map("Mars" -> mars)),
     )
 
-    // 2. Initialize the service with our TestEffect
     val service = ShippingService[TestEffect]
 
-    // 3. Run the logic
     val (finalState, _) =
       service
         .deliver("Mars")
@@ -33,13 +30,12 @@ final class ShippingServiceSuite extends FunSuite:
     assert(finalState.ship.fuel == 40, "Should have used 10 fuel")
     assert(finalState.logs.size == 2, "Should have recorded start and end logs")
     assert(
-      finalState.logs.headOption.exists(_.msg.contains("Starting")),
+      finalState.logs.headOption.exists(_.msg.contains("starting")),
       "First log should be start",
     )
-
     println("Unit test passed! ✅")
 
-  test("should check customs rules"):
+  test("should continue after a customs warning"):
     val initialState = TestState(
       ship = Ship(50, "Smuggler One"),
       map = StarMap(Map.empty),
@@ -47,7 +43,6 @@ final class ShippingServiceSuite extends FunSuite:
 
     val service = CustomsService[TestEffect]
 
-    // 1. Test "dictate" (Warnings)
     val (stateWithWarning, _) =
       service
         .inspectCargo("Unlicensed Space Grapes")
@@ -57,7 +52,14 @@ final class ShippingServiceSuite extends FunSuite:
     assert(stateWithWarning.warnings.size == 1)
     println(s"Warning caught: ${stateWithWarning.warnings.headOption.get.message}")
 
-    // 2. Test "confess" (Fatal)
+  test("should reject illegal cargo with fatal violation"):
+    val initialState = TestState(
+      ship = Ship(50, "Smuggler Two"),
+      map = StarMap(Map.empty),
+    )
+
+    val service = CustomsService[TestEffect]
+
     interceptMessage[RuntimeException](
       "Fatal Customs Violation: CustomsWarning(ILLEGAL CARGO DETECTED)",
     ):

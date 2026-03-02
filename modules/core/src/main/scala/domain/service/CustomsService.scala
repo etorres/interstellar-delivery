@@ -15,13 +15,7 @@ final class CustomsService[F[_]: Monad](using
       cargoType: String,
   ): F[Unit] =
     if cargoType == "Plutonium"
-    then
-      // STOP EVERYTHING
-      C.confess(Chain(CustomsWarning("ILLEGAL CARGO DETECTED")))
+    then C.confess(Chain(CustomsWarning("ILLEGAL CARGO DETECTED")))
     else if cargoType == "Unlicensed Space Grapes"
-    then
-      // LOG WARNING, BUT CONTINUE
-      C.dictate(Chain(CustomsWarning("Minor smuggling: Grapes are unlicensed.")))
-    else
-      // ALL GOOD
-      ().pure[F]
+    then C.dictate(Chain(CustomsWarning("Minor smuggling: Grapes are unlicensed.")))
+    else ().pure[F]

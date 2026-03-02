@@ -23,7 +23,7 @@ object InterstellarIOApp extends IOApp.Simple:
       // Initial Data
       map = StarMap(Map("Jupiter" -> Planet("Jupiter", 400)))
 
-      // 2. Define MTL Instances for our IO-based stack
+      // Define MTL Instances for our IO-based stack
       given Ask[Effect, StarMap] = Ask.const[Effect, StarMap](map)
 
       given Tell[Effect, Chain[DeliveryEvent]] =
@@ -42,12 +42,10 @@ object InterstellarIOApp extends IOApp.Simple:
 
       // Raise is provided automatically by EitherT!
 
-      // 3. Initialize Services
-      // Note: CustomsService still uses IorT for the logic,
-      // but we can 'lift' it into our Effect stack.
+      // Initialize Services
       shipping = ShippingService[Effect]
 
-      // 4. Execute
+      // Execute
       _ <- IO.println("Starting IO Mission...")
       _ <- shipping
         .deliver("Jupiter")
@@ -58,7 +56,7 @@ object InterstellarIOApp extends IOApp.Simple:
             IO.println(s"❌ Failed with error: $error")
           case Right(_) => IO.println("✅ Succeed!")
 
-      // 5. Results
+      // Results
       finalShip <- shipRef.get
       logs <- logRef.get
       _ <- IO.println(s"Mission Finished. Fuel: ${finalShip.fuel}")

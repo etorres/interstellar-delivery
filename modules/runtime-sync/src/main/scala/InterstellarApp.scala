@@ -38,7 +38,7 @@ object InterstellarApp:
     val program = secretOps.executeSecretMission("Base-X", "Unlicensed Space Grapes", secretMap)
 
     val result =
-      program.value // Remove EitherT -> returns [Either[...]]
+      program.value // Remove EitherT -> returns [Monitored[...]]
         .value // Remove IorT -> returns Read[Ior[...]]
         .run(publicMap) // Remove ReaderT -> returns Stated[Either[...]]
         .run(myShip) // Remove StateT  -> returns Base[(Ship, Either[...])]

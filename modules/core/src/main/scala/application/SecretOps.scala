@@ -19,10 +19,9 @@ final class SecretOps[F[_]: Monad](
       cargo: String,
       secretMap: StarMap,
   ): F[Unit] =
-    // 1. LOCAL: Override the StarMap for this block only
     L.local {
-      // 2. CENSOR: Apply the redaction function to all logs produced inside this block
       C.censor(processor.processOrder(planet, cargo)): logs =>
-        logs.map(e => e.copy(msg = e.msg.replaceAll("\\d+", "XXX")))
+        logs.map: deliveryEvent =>
+          deliveryEvent.copy(msg = deliveryEvent.msg.replaceAll("\\d+", "***"))
       .void
     }(_ => secretMap)
