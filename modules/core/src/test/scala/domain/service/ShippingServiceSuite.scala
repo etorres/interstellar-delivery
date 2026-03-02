@@ -6,7 +6,7 @@ import domain.service.ShippingServiceSuite.TestInstances.{TestEffect, given}
 import domain.service.ShippingServiceSuite.TestState
 
 import cats.data.{Chain, Ior, State}
-import cats.mtl.{Ask, Chronicle, Stateful, Tell}
+import cats.mtl.*
 import cats.{Applicative, Functor, Monad}
 import munit.FunSuite
 
@@ -78,7 +78,7 @@ object ShippingServiceSuite:
   object TestInstances:
     type TestEffect[A] = State[TestState, A]
 
-    given askMap: Ask[TestEffect, StarMap] =
+    given Ask[TestEffect, StarMap] =
       new Ask[TestEffect, StarMap]:
         override def applicative: Applicative[TestEffect] =
           cats.Applicative[TestEffect]
@@ -86,7 +86,7 @@ object ShippingServiceSuite:
         override def ask[E2 >: StarMap]: TestEffect[E2] =
           State.inspect(_.map)
 
-    given statefulShip: Stateful[TestEffect, Ship] =
+    given Stateful[TestEffect, Ship] =
       new Stateful[TestEffect, Ship]:
         override def monad: Monad[TestEffect] =
           cats.Monad[TestEffect]
@@ -97,7 +97,7 @@ object ShippingServiceSuite:
         override def set(ship: Ship): TestEffect[Unit] =
           State.modify(_.copy(ship = ship))
 
-    given tellLogs: Tell[TestEffect, Chain[DeliveryEvent]] =
+    given Tell[TestEffect, Chain[DeliveryEvent]] =
       new Tell[TestEffect, Chain[DeliveryEvent]]:
         override def functor: Functor[TestEffect] =
           cats.Applicative[TestEffect]
@@ -108,7 +108,7 @@ object ShippingServiceSuite:
           State.modify: currentState =>
             currentState.copy(logs = currentState.logs ++ chain)
 
-    given chronicleCustoms: Chronicle[TestEffect, Chain[CustomsWarning]] =
+    given Chronicle[TestEffect, Chain[CustomsWarning]] =
       new Chronicle[TestEffect, Chain[CustomsWarning]]:
         override def monad: Monad[TestEffect] =
           cats.Monad[TestEffect]
@@ -134,3 +134,11 @@ object ShippingServiceSuite:
               if warnings.isEmpty then Ior.right(value)
               else Ior.both(warnings, value)
             (newState.copy(warnings = Chain.empty), ior)
+
+    given Raise[TestEffect, String] =
+      new Raise[TestEffect, String]:
+        override def functor: Functor[TestEffect] =
+          cats.Applicative[TestEffect]
+
+        override def raise[E <: String, A](error: E): TestEffect[A] =
+          throw RuntimeException(s"Error raised: $error")

@@ -3,7 +3,7 @@ package es.eriktorr
 import domain.model.*
 import domain.service.ShippingService
 
-import cats.data.{Chain, Kleisli}
+import cats.data.{Chain, EitherT, Kleisli}
 import cats.effect.{IO, IOApp, Ref}
 import cats.implicits.*
 import cats.mtl.{Ask, Stateful, Tell}
@@ -11,9 +11,8 @@ import cats.{Functor, Monad}
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
 object InterstellarIOApp extends IOApp.Simple:
-  // 1. Define our Effect type
-  // We use Kleisli to inject the StarMap into IO
-  private type Effect[A] = Kleisli[IO, StarMap, A]
+  // The Stack: EitherT (for Raise) -> Kleisli (for Ask) -> IO
+  private type Effect[A] = EitherT[Kleisli[IO, StarMap, *], String, A]
 
   override def run: IO[Unit] =
     for
@@ -31,14 +30,17 @@ object InterstellarIOApp extends IOApp.Simple:
         new Tell[Effect, Chain[DeliveryEvent]]:
           override def functor: Functor[Effect] = cats.Applicative[Effect]
           override def tell(log: Chain[DeliveryEvent]): Effect[Unit] =
-            Kleisli.liftF(logRef.update(_ ++ log))
+            EitherT.liftF(Kleisli.liftF(logRef.update(_ ++ log)))
 
       given Stateful[Effect, Ship] =
         new Stateful[Effect, Ship]:
           override def monad: Monad[Effect] = cats.Monad[Effect]
-          override def get: Effect[Ship] = Kleisli.liftF(shipRef.get)
+          override def get: Effect[Ship] =
+            EitherT.liftF(Kleisli.liftF(shipRef.get))
           override def set(ship: Ship): Effect[Unit] =
-            Kleisli.liftF(shipRef.set(ship))
+            EitherT.liftF(Kleisli.liftF(shipRef.set(ship)))
+
+      // Raise is provided automatically by EitherT!
 
       // 3. Initialize Services
       // Note: CustomsService still uses IorT for the logic,
@@ -47,7 +49,14 @@ object InterstellarIOApp extends IOApp.Simple:
 
       // 4. Execute
       _ <- IO.println("Starting IO Mission...")
-      _ <- shipping.deliver("Jupiter").run(map)
+      _ <- shipping
+        .deliver("Jupiter")
+        .value
+        .run(map)
+        .flatMap:
+          case Left(error) =>
+            IO.println(s"❌ Failed with error: $error")
+          case Right(_) => IO.println("✅ Succeed!")
 
       // 5. Results
       finalShip <- shipRef.get

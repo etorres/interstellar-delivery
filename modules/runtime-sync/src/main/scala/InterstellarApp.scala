@@ -17,7 +17,8 @@ object InterstellarApp:
   private type Base[A] = WriterT[Id, Chain[DeliveryEvent], A]
   private type Stated[A] = StateT[Base, Ship, A]
   private type Read[A] = ReaderT[Stated, StarMap, A]
-  private type Effect[A] = IorT[Read, Chain[CustomsWarning], A]
+  private type Monitored[A] = IorT[Read, Chain[CustomsWarning], A]
+  private type Effect[A] = EitherT[Monitored, String, A]
 
   def run(): Unit =
     // 1. Instantiate the Services
@@ -37,7 +38,8 @@ object InterstellarApp:
     val program = secretOps.executeSecretMission("Base-X", "Unlicensed Space Grapes", secretMap)
 
     val result =
-      program.value // Remove IorT -> returns Read[Ior[...]]
+      program.value // Remove EitherT -> returns [Either[...]]
+        .value // Remove IorT -> returns Read[Ior[...]]
         .run(publicMap) // Remove ReaderT -> returns Stated[Either[...]]
         .run(myShip) // Remove StateT  -> returns Base[(Ship, Either[...])]
         .run // Remove WriterT -> returns (Chain[Logs], (Ship, Either[...]))

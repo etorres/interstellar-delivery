@@ -3,7 +3,7 @@ package es.eriktorr
 import domain.model.*
 import domain.service.ShippingService
 
-import cats.data.{Chain, ReaderT, StateT, WriterT}
+import cats.data.{Chain, EitherT, ReaderT, StateT, WriterT}
 import cats.implicits.*
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
@@ -17,7 +17,10 @@ object ShippingServiceApp:
   private type StateType[A] = StateT[WriterType, Ship, A]
 
   // 3. ReaderT wraps StateType and provides StarMap environment
-  private type EffectStack[A] = ReaderT[StateType, StarMap, A]
+  private type ReaderType[A] = ReaderT[StateType, StarMap, A]
+
+  // 4. EitherT wraps ReaderType and provides Raise
+  private type EffectStack[A] = EitherT[ReaderType, String, A]
 
   def run(): Unit =
     val service = ShippingService[EffectStack]
@@ -28,6 +31,7 @@ object ShippingServiceApp:
     val result =
       service
         .deliver("Mars")
+        .value
         .run(initialMap)
         .run(initialShip)
         .run
