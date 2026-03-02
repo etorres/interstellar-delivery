@@ -1,0 +1,148 @@
+ThisBuild / organization := "es.eriktorr"
+ThisBuild / version := "1.0.0"
+ThisBuild / idePackagePrefix := Some("es.eriktorr")
+Global / excludeLintKeys += idePackagePrefix
+
+ThisBuild / scalaVersion := "3.8.1"
+
+ThisBuild / semanticdbEnabled := true
+ThisBuild / javacOptions ++= Seq("-source", "25", "-target", "25")
+
+Global / cancelable := true
+Global / fork := true
+Global / onChangedBuildSource := ReloadOnSourceChanges
+
+addCommandAlias(
+  "check",
+  "; undeclaredCompileDependenciesTest; unusedCompileDependenciesTest; scalafixAll; scalafmtSbtCheck; scalafmtCheckAll",
+)
+
+lazy val contribWarts = Seq(
+  ContribWart.MissingOverride,
+  ContribWart.OldTime,
+  ContribWart.SomeApply,
+  ContribWart.UnsafeInheritance,
+)
+lazy val warts = Warts.unsafe.filter(_ != Wart.DefaultArguments) ++ contribWarts
+
+lazy val withBaseSettings: Project => Project =
+  _.settings(
+    run / javaOptions += "--sun-misc-unsafe-memory-access=allow",
+    Test / javaOptions += "--sun-misc-unsafe-memory-access=allow",
+    tpolecatDevModeOptions ++= Set(
+      org.typelevel.scalacoptions.ScalacOptions.javaOutputVersion("25"),
+      org.typelevel.scalacoptions.ScalacOptions.warnError,
+      org.typelevel.scalacoptions.ScalacOptions.warnSafeInit,
+      org.typelevel.scalacoptions.ScalacOptions.privateExplicitNulls,
+    ),
+    tpolecatExcludeOptions ++= Set(
+      org.typelevel.scalacoptions.ScalacOptions.fatalWarnings,
+    ),
+    Compile / compile / wartremoverErrors ++= warts,
+    Test / compile / wartremoverErrors ++= warts,
+    Compile / doc / sources := Seq(),
+    Test / envVars := Map(
+      "SBT_TEST_ENV_VARS" -> "true",
+    ),
+    testFrameworks += TestFrameworks.MUnit,
+    Test / logBuffered := false,
+  )
+
+lazy val withMunitCatsEffect: Project => Project =
+  withBaseSettings.compose(
+    _.settings(
+      libraryDependencies ++= Seq(
+        "com.47deg" %% "scalacheck-toolbox-datetime" % "0.7.0" % Test,
+        "io.chrisdavenport" %% "cats-scalacheck" % "0.3.2" % Test,
+        "org.typelevel" %% "munit-cats-effect" % "2.1.0" % Test,
+        "org.typelevel" %% "scalacheck-effect-munit" % "2.1.0-RC1" % Test,
+        "org.typelevel" %% "scalacheck-effect" % "2.1.0-RC1" % Test,
+      ),
+    ),
+  )
+
+lazy val core =
+  (project in file("modules/core"))
+    .configure(withMunitCatsEffect)
+    .settings(
+      name := "core",
+      libraryDependencies ++= Seq(
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-mtl" % "1.6.0",
+      ),
+    )
+    .dependsOn(testSupport % "compile->test")
+
+lazy val runtimeSync =
+  (project in file("modules/runtime-sync"))
+    .configure(withMunitCatsEffect)
+    .settings(
+      name := "runtime-sync",
+      libraryDependencies ++= Seq(
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-kernel" % "2.13.0",
+        "org.typelevel" %% "cats-mtl" % "1.6.0",
+      ),
+    )
+    .dependsOn(core % "compile->compile;test->test")
+    .dependsOn(testSupport % "compile->test")
+
+lazy val runtimeAsync =
+  (project in file("modules/runtime-async"))
+    .configure(withMunitCatsEffect)
+    .settings(
+      name := "runtime-async",
+      libraryDependencies ++= Seq(
+//        "org.typelevel" %% "cats-effect" % "3.6.3",
+//        "org.typelevel" %% "cats-mtl" % "1.6.0",
+      ),
+    )
+    .dependsOn(core % "compile->compile;test->test")
+    .dependsOn(testSupport % "compile->test")
+
+lazy val runtimeStreaming =
+  (project in file("modules/runtime-streaming"))
+    .configure(withMunitCatsEffect)
+    .settings(
+      name := "runtime-streaming",
+      libraryDependencies ++= Seq(
+//        "co.fs2" %% "fs2-core" % "3.12.2",
+//        "org.typelevel" %% "cats-effect" % "3.6.3",
+//        "org.typelevel" %% "cats-mtl" % "1.6.0",
+      ),
+    )
+    .dependsOn(core % "compile->compile;test->test")
+    .dependsOn(testSupport % "compile->test")
+
+lazy val testSupport =
+  (project in file("modules/test-support"))
+    .configure(withBaseSettings)
+    .settings(
+      name := "test-support",
+      libraryDependencies ++= Seq(
+//        "com.47deg" %% "scalacheck-toolbox-datetime" % "0.7.0",
+//        "org.scalacheck" %% "scalacheck" % "1.19.0",
+//        "org.scalameta" %% "munit" % "1.2.3",
+//        "org.typelevel" %% "cats-collections-core" % "0.9.10",
+//        "org.typelevel" %% "cats-core" % "2.13.0",
+//        "org.typelevel" %% "cats-effect" % "3.6.3",
+//        "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
+//        "org.typelevel" %% "cats-effect-std" % "3.6.3",
+      ),
+    )
+
+lazy val root =
+  (project in file("."))
+    .aggregate(
+      core,
+      runtimeSync,
+      runtimeAsync,
+      runtimeStreaming,
+      testSupport,
+    )
+    .configure(withBaseSettings)
+    .settings(
+      name := "interstellar-delivery",
+      publish := {},
+      publishLocal := {},
+    )
