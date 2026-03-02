@@ -93,8 +93,10 @@ lazy val runtimeAsync =
     .settings(
       name := "runtime-async",
       libraryDependencies ++= Seq(
-//        "org.typelevel" %% "cats-effect" % "3.6.3",
-//        "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-effect" % "3.6.3",
+        "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
+        "org.typelevel" %% "cats-mtl" % "1.6.0",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
@@ -106,9 +108,12 @@ lazy val runtimeStreaming =
     .settings(
       name := "runtime-streaming",
       libraryDependencies ++= Seq(
-//        "co.fs2" %% "fs2-core" % "3.12.2",
-//        "org.typelevel" %% "cats-effect" % "3.6.3",
-//        "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "co.fs2" %% "fs2-core" % "3.12.2",
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-effect" % "3.6.3",
+        "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
+        "org.typelevel" %% "cats-effect-std" % "3.6.3",
+        "org.typelevel" %% "cats-mtl" % "1.6.0",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")

@@ -6,19 +6,19 @@ import domain.service.ShippingService
 import cats.data.{Chain, ReaderT, StateT, WriterT}
 import cats.implicits.*
 
-// Our Monad Stack: Reader (Map) -> State (Ship) -> Writer (Logs) -> Option (for simplicity)
-// Building from the inside out:
-// 1. WriterT wraps Option and logs DeliveryEvents
-type WriterType[A] = WriterT[Option, Chain[DeliveryEvent], A]
-
-// 2. StateT wraps WriterType and manages Ship state
-type StateType[A] = StateT[WriterType, Ship, A]
-
-// 3. ReaderT wraps StateType and provides StarMap environment
-type EffectStack[A] = ReaderT[StateType, StarMap, A]
-
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
 object ShippingServiceApp:
+  // Our Monad Stack: Reader (Map) -> State (Ship) -> Writer (Logs) -> Option (for simplicity)
+  // Building from the inside out:
+  // 1. WriterT wraps Option and logs DeliveryEvents
+  private type WriterType[A] = WriterT[Option, Chain[DeliveryEvent], A]
+
+  // 2. StateT wraps WriterType and manages Ship state
+  private type StateType[A] = StateT[WriterType, Ship, A]
+
+  // 3. ReaderT wraps StateType and provides StarMap environment
+  private type EffectStack[A] = ReaderT[StateType, StarMap, A]
+
   def run(): Unit =
     val service = ShippingService[EffectStack]
 

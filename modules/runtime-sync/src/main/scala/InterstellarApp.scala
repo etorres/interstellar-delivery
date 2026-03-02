@@ -7,18 +7,18 @@ import domain.service.{CustomsService, ShippingService}
 import cats.Id
 import cats.data.*
 
-// The Stack:
-// 1. EitherT (Error/Chronicle handling)
-// 2. ReaderT (StarMap / Ask / Local)
-// 3. StateT (Ship / Stateful)
-// 4. IorT (Logs / Tell / Listen)
-type Base[A] = WriterT[Id, Chain[DeliveryEvent], A]
-type Stated[A] = StateT[Base, Ship, A]
-type Read[A] = ReaderT[Stated, StarMap, A]
-type Effect[A] = IorT[Read, Chain[CustomsWarning], A]
-
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
 object InterstellarApp:
+  // The Stack:
+  // 1. EitherT (Error/Chronicle handling)
+  // 2. ReaderT (StarMap / Ask / Local)
+  // 3. StateT (Ship / Stateful)
+  // 4. IorT (Logs / Tell / Listen)
+  private type Base[A] = WriterT[Id, Chain[DeliveryEvent], A]
+  private type Stated[A] = StateT[Base, Ship, A]
+  private type Read[A] = ReaderT[Stated, StarMap, A]
+  private type Effect[A] = IorT[Read, Chain[CustomsWarning], A]
+
   def run(): Unit =
     // 1. Instantiate the Services
     // Because of cats-mtl, these services don't care about the stack above!

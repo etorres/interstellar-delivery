@@ -91,10 +91,11 @@ Finally, we wired everything together in the `Main` entry point. While our busin
 
 `cats-mtl` takes some time to click, but once it does, it changes how you think about software. You stop building "objects" and start building __composable requirements__.
 
+We have successfully built a "Galactic Delivery System" that demonstrates the full power of the Typelevel stack:
 
-
-
-
+* __Cats-MTL__: For clean, testable business logic and capability-based DI.
+* __Cats-Effect__: For managing mutable state (_Ref_) and concurrent execution (_IO_).
+* __FS2__: For managing the flow of data, backpressure, and the worker-pool pattern.
 
 
 
