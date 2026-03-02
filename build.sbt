@@ -109,14 +109,41 @@ lazy val runtimeStreaming =
       name := "runtime-streaming",
       libraryDependencies ++= Seq(
         "co.fs2" %% "fs2-core" % "3.12.2",
+        "io.circe" %% "circe-core" % "0.14.15",
         "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-effect" % "3.6.3",
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
         "org.typelevel" %% "cats-effect-std" % "3.6.3",
+        "org.typelevel" %% "cats-kernel" % "2.13.0",
         "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "kittens" % "3.5.0",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
+    .dependsOn(testSupport % "compile->test")
+
+lazy val controlTower =
+  (project in file("modules/control-tower"))
+    .configure(withMunitCatsEffect)
+    .settings(
+      name := "control-tower",
+      libraryDependencies ++= Seq(
+        "co.fs2" %% "fs2-core" % "3.12.2",
+        "co.fs2" %% "fs2-io" % "3.12.2",
+        "com.comcast" %% "ip4s-core" % "3.7.0",
+        "io.circe" %% "circe-core" % "0.14.15",
+        "org.http4s" %% "http4s-circe" % "0.23.33",
+        "org.http4s" %% "http4s-core" % "0.23.33",
+        "org.http4s" %% "http4s-dsl" % "0.23.33",
+        "org.http4s" %% "http4s-ember-server" % "0.23.33",
+        "org.http4s" %% "http4s-server" % "0.23.33",
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-effect" % "3.6.3",
+        "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
+        "org.typelevel" %% "cats-effect-std" % "3.6.3",
+      ),
+    )
+    .dependsOn(runtimeStreaming % "compile->compile;test->test")
     .dependsOn(testSupport % "compile->test")
 
 lazy val testSupport =
@@ -143,6 +170,7 @@ lazy val root =
       runtimeSync,
       runtimeAsync,
       runtimeStreaming,
+      controlTower,
       testSupport,
     )
     .configure(withBaseSettings)
