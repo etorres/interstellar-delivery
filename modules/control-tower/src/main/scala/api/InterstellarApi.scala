@@ -2,19 +2,20 @@ package es.eriktorr
 package api
 
 import domain.model.*
+import domain.service.ShipStore
 
+import cats.effect.IO
 import cats.effect.std.Queue
-import cats.effect.{IO, Ref}
 import cats.implicits.*
-import org.http4s.HttpRoutes
 import org.http4s.circe.CirceEntityCodec.given
 import org.http4s.dsl.io.*
+import org.http4s.{HttpRoutes, QueryParamDecoder}
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
 object InterstellarApi:
   def routes(
       queue: Queue[IO, Order],
-      registry: Ref[IO, Map[Int, Ref[IO, Ship]]],
+      shipStore: ShipStore,
   ): HttpRoutes[IO] =
     HttpRoutes.of[IO]:
       case request @ POST -> Root / "order" =>
@@ -30,15 +31,23 @@ object InterstellarApi:
           )
         yield response
 
-      case GET -> Root / "fleet" =>
+      case GET -> Root / "fleet" :? Limit(maybeLimit) =>
         for
-          activeShips <- registry.get
-          statusMap <-
-            activeShips.toList
-              .traverse:
-                case (workerId, shipRef) =>
-                  shipRef.get.map: ship =>
-                    workerId.toString -> ship.fuel
-              .map(_.toMap)
-          response <- Ok(statusMap)
+          maxResults = maybeLimit.getOrElse(10)
+          activeShips <- shipStore.list(maxResults)
+          statusMap =
+            activeShips
+              .sortBy(_.id)
+              .map:
+                case (workerId, ship) =>
+                  workerId.toString -> ship.fuel
+              .toMap
+          response <- Ok(
+            FleetStatus(
+              status = statusMap,
+              limit = maybeLimit,
+            ),
+          )
         yield response
+
+  private object Limit extends OptionalQueryParamDecoderMatcher[Int]("limit")
