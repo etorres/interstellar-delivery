@@ -46,30 +46,34 @@ object InterstellarServerApp extends IOApp.Simple with InterstellarContext:
           // D. Worker Provisioning with Persistence
           // Bridges the FS2 stream to the MTL logic
           shipWorker = (workerId: Int) =>
-            Stream.eval(shipStore.createShip(workerId, Ship(200, s"Fleet-Voyager-$workerId"))) >> {
-              // Persistent State
-              given Stateful[Effect, Ship] = dbStateful(workerId, shipStore)
+            Stream
+              .emit(Ship(200, s"Fleet-Voyager-$workerId"))
+              .covary[IO]
+              .evalTap(shipStore.createShip(workerId, _))
+              .evalMap(Ref[IO].of)
+              .flatMap: cache =>
+                // Persistent State
+                given Stateful[Effect, Ship] = cachedStateful(workerId, shipStore, cache)
 
-              // Implicit Ask (Local) and Raise (Contextual)
-              given Ask[Effect, StarMap] = Ask.const[Effect, StarMap](map)
+                // Implicit Ask (Local) and Raise (Contextual)
+                given Ask[Effect, StarMap] = Ask.const[Effect, StarMap](map)
 
-              // Initialize services
-              val shippingService = ShippingService[Effect]
+                // Initialize services
+                val shippingService = ShippingService[Effect]
 
-              Stream
-                .fromQueueUnterminated(queue)
-                .evalMap: order =>
-                  IO.println(s"Worker $workerId: Attempting ${order.planetName}...") >>
-                    shippingService
-                      .deliver(order.planetName)
-                      .value
-                      .run(map)
-                      .flatMap:
-                        case Left(error) =>
-                          IO.println(s"❌ Worker $workerId ERROR: $error")
-                        case Right(_) =>
-                          IO.println(s"✅ Worker $workerId: Finished ${order.planetName}.")
-            }
+                Stream
+                  .fromQueueUnterminated(queue)
+                  .evalMap: order =>
+                    IO.println(s"Worker $workerId: Attempting ${order.planetName}...") >>
+                      shippingService
+                        .deliver(order.planetName)
+                        .value
+                        .run(map)
+                        .flatMap:
+                          case Left(error) =>
+                            IO.println(s"❌ Worker $workerId ERROR: $error")
+                          case Right(_) =>
+                            IO.println(s"✅ Worker $workerId: Finished ${order.planetName}.")
 
           workers = Stream.range(1, 4).map(shipWorker).parJoinUnbounded
 
