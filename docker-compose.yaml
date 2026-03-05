@@ -1,0 +1,26 @@
+services:
+  # Jaeger All-in-One: Collector, Query, and UI
+  jaeger:
+    image: jaegertracing/all-in-one:1.53
+    container_name: jaeger-interstellar
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4317:4317"   # OTLP gRPC (Default for otel4s)
+      - "4318:4318"   # OTLP HTTP
+    restart: unless-stopped
+
+  # Prometheus for Metrics
+  # Since otel4s supports metrics, you can see your fuel usage here!
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus-interstellar
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+networks:
+  default:
+    name: interstellar-network

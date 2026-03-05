@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'interstellar-fleet'
+    static_configs:
+      - targets: ['host.docker.internal:4318'] # Or your app's metrics endpoint

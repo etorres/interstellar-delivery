@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ScalaCompilerConfiguration">
     <option name="separateProdTestSources" value="true" />
-    <profile name="sbt 1" modules="interstellar-delivery,interstellar-delivery.control-tower,interstellar-delivery.core,interstellar-delivery.delivery-system,interstellar-delivery.runtime-async,interstellar-delivery.runtime-streaming,interstellar-delivery.runtime-sync,interstellar-delivery.test-support" />
+    <profile name="sbt 1" modules="interstellar-delivery,interstellar-delivery.control-tower,interstellar-delivery.core,interstellar-delivery.delivery-system,interstellar-delivery.interstellar-fleet,interstellar-delivery.runtime-async,interstellar-delivery.runtime-streaming,interstellar-delivery.runtime-sync,interstellar-delivery.test-support" />
     <profile name="sbt 10" modules="interstellar-delivery.runtime-async.test">
       <option name="implicitConversions" value="true" />
       <option name="higherKinds" value="true" />
@@ -334,6 +334,90 @@
         <parameter value="-Xsemanticdb" />
         <parameter value="-semanticdb-target" />
         <parameter value="$PROJECT_DIR$/modules/control-tower/target/scala-3.8.1/meta" />
+      </parameters>
+      <plugins>
+        <plugin path="$PROJECT_DIR$/target/scala-3.8.1/compiler_plugins/wartremover_3.8.1-3.5.5.jar" />
+      </plugins>
+    </profile>
+    <profile name="sbt 18" modules="interstellar-delivery.interstellar-fleet.test">
+      <option name="implicitConversions" value="true" />
+      <option name="higherKinds" value="true" />
+      <option name="macros" value="true" />
+      <option name="deprecationWarnings" value="true" />
+      <option name="uncheckedWarnings" value="true" />
+      <option name="featureWarnings" value="true" />
+      <parameters>
+        <parameter value="-encoding" />
+        <parameter value="utf8" />
+        <parameter value="-Xkind-projector" />
+        <parameter value="-Wvalue-discard" />
+        <parameter value="-Wnonunit-statement" />
+        <parameter value="-Wunused:implicits" />
+        <parameter value="-Wunused:explicits" />
+        <parameter value="-Wunused:imports" />
+        <parameter value="-Wunused:locals" />
+        <parameter value="-Wunused:params" />
+        <parameter value="-Wunused:privates" />
+        <parameter value="-java-output-version" />
+        <parameter value="25" />
+        <parameter value="-Werror" />
+        <parameter value="-Wsafe-init" />
+        <parameter value="-Yexplicit-nulls" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/wartremover-contrib_3.8.1-2.4.3.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-library_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/wartremover_3.8.1-3.5.3.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala-library-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-compiler_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-interfaces-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/tasty-core_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala-asm-9.9.0-scala-1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/compiler-interface-1.10.7.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/util-interface-1.10.7.jar" />
+        <parameter value="-Xsemanticdb" />
+        <parameter value="-semanticdb-target" />
+        <parameter value="$PROJECT_DIR$/modules/interstellar-fleet/target/scala-3.8.1/test-meta" />
+      </parameters>
+      <plugins>
+        <plugin path="$PROJECT_DIR$/target/scala-3.8.1/compiler_plugins/wartremover_3.8.1-3.5.5.jar" />
+      </plugins>
+    </profile>
+    <profile name="sbt 19" modules="interstellar-delivery.interstellar-fleet.main">
+      <option name="implicitConversions" value="true" />
+      <option name="higherKinds" value="true" />
+      <option name="macros" value="true" />
+      <option name="deprecationWarnings" value="true" />
+      <option name="uncheckedWarnings" value="true" />
+      <option name="featureWarnings" value="true" />
+      <parameters>
+        <parameter value="-encoding" />
+        <parameter value="utf8" />
+        <parameter value="-Xkind-projector" />
+        <parameter value="-Wvalue-discard" />
+        <parameter value="-Wnonunit-statement" />
+        <parameter value="-Wunused:implicits" />
+        <parameter value="-Wunused:explicits" />
+        <parameter value="-Wunused:imports" />
+        <parameter value="-Wunused:locals" />
+        <parameter value="-Wunused:params" />
+        <parameter value="-Wunused:privates" />
+        <parameter value="-java-output-version" />
+        <parameter value="25" />
+        <parameter value="-Werror" />
+        <parameter value="-Wsafe-init" />
+        <parameter value="-Yexplicit-nulls" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/wartremover-contrib_3.8.1-2.4.3.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-library_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/wartremover_3.8.1-3.5.3.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala-library-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-compiler_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala3-interfaces-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/tasty-core_3-3.8.1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/scala-asm-9.9.0-scala-1.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/compiler-interface-1.10.7.jar" />
+        <parameter value="-P:wartremover:cp:file:target/scala-3.8.1/compiler_plugins/util-interface-1.10.7.jar" />
+        <parameter value="-Xsemanticdb" />
+        <parameter value="-semanticdb-target" />
+        <parameter value="$PROJECT_DIR$/modules/interstellar-fleet/target/scala-3.8.1/meta" />
       </parameters>
       <plugins>
         <plugin path="$PROJECT_DIR$/target/scala-3.8.1/compiler_plugins/wartremover_3.8.1-3.5.5.jar" />

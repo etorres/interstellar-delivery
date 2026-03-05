@@ -43,6 +43,11 @@ lazy val withBaseSettings: Project => Project =
     Compile / doc / sources := Seq(),
     Test / envVars := Map(
       "SBT_TEST_ENV_VARS" -> "true",
+      "OTEL_SERVICE_NAME" -> "interstellar-fleet",
+      "OTEL_EXPORTER_OTLP_ENDPOINT" -> "http://localhost:4318",
+      "OTEL_EXPORTER_OTLP_PROTOCOL" -> "http/protobuf",
+      "OTEL_LOGS_EXPORTER" -> "none",
+      "OTEL_TRACES_EXPORTER" -> "otlp",
     ),
     testFrameworks += TestFrameworks.MUnit,
     Test / logBuffered := false,
@@ -52,11 +57,7 @@ lazy val withMunitCatsEffect: Project => Project =
   withBaseSettings.compose(
     _.settings(
       libraryDependencies ++= Seq(
-        "com.47deg" %% "scalacheck-toolbox-datetime" % "0.7.0" % Test,
-        "io.chrisdavenport" %% "cats-scalacheck" % "0.3.2" % Test,
         "org.typelevel" %% "munit-cats-effect" % "2.1.0" % Test,
-        "org.typelevel" %% "scalacheck-effect-munit" % "2.1.0-RC1" % Test,
-        "org.typelevel" %% "scalacheck-effect" % "2.1.0-RC1" % Test,
       ),
     ),
   )
@@ -68,7 +69,12 @@ lazy val core =
       name := "core",
       libraryDependencies ++= Seq(
         "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-effect" % "3.6.3" % Test,
         "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "log4cats-testing" % "2.7.1" % Test,
+        "org.typelevel" %% "otel4s-core-common" % "0.15.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(testSupport % "compile->test")
@@ -82,6 +88,8 @@ lazy val runtimeSync =
         "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-kernel" % "2.13.0",
         "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
@@ -97,6 +105,9 @@ lazy val runtimeAsync =
         "org.typelevel" %% "cats-effect" % "3.6.3",
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
         "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "otel4s-core-common" % "0.15.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
@@ -114,22 +125,29 @@ lazy val runtimeStreaming =
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
         "org.typelevel" %% "cats-effect-std" % "3.6.3",
         "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "otel4s-core-common" % "0.15.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
     .dependsOn(testSupport % "compile->test")
 
-lazy val controlTower =
-  (project in file("modules/control-tower"))
+lazy val interstellarFleet =
+  (project in file("modules/interstellar-fleet"))
     .configure(withMunitCatsEffect)
     .settings(
-      name := "control-tower",
+      name := "interstellar-fleet",
       libraryDependencies ++= Seq(
         "co.fs2" %% "fs2-core" % "3.12.2",
         "co.fs2" %% "fs2-io" % "3.12.2",
         "com.comcast" %% "ip4s-core" % "3.7.0",
         "com.h2database" % "h2" % "2.4.240",
+        "com.lmax" % "disruptor" % "3.4.4" % Runtime,
         "io.circe" %% "circe-core" % "0.14.15",
+        "org.apache.logging.log4j" % "log4j-core" % "2.25.3" % Runtime,
+        "org.apache.logging.log4j" % "log4j-layout-template-json" % "2.25.3" % Runtime,
+        "org.apache.logging.log4j" % "log4j-slf4j2-impl" % "2.25.3" % Runtime,
         "org.http4s" %% "http4s-circe" % "0.23.33",
         "org.http4s" %% "http4s-core" % "0.23.33",
         "org.http4s" %% "http4s-dsl" % "0.23.33",
@@ -146,6 +164,13 @@ lazy val controlTower =
         "org.typelevel" %% "cats-kernel" % "2.13.0",
         "org.typelevel" %% "cats-mtl" % "1.6.0",
         "org.typelevel" %% "kittens" % "3.5.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "log4cats-slf4j" % "2.7.1",
+        "org.typelevel" %% "otel4s-core-common" % "0.15.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
+        "org.typelevel" %% "otel4s-sdk" % "0.16.1",
+        "org.typelevel" %% "otel4s-sdk-common" % "0.16.1",
+        "org.typelevel" %% "otel4s-sdk-exporter" % "0.16.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
@@ -157,14 +182,7 @@ lazy val testSupport =
     .settings(
       name := "test-support",
       libraryDependencies ++= Seq(
-//        "com.47deg" %% "scalacheck-toolbox-datetime" % "0.7.0",
-//        "org.scalacheck" %% "scalacheck" % "1.19.0",
 //        "org.scalameta" %% "munit" % "1.2.3",
-//        "org.typelevel" %% "cats-collections-core" % "0.9.10",
-//        "org.typelevel" %% "cats-core" % "2.13.0",
-//        "org.typelevel" %% "cats-effect" % "3.6.3",
-//        "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
-//        "org.typelevel" %% "cats-effect-std" % "3.6.3",
       ),
     )
 
@@ -172,10 +190,10 @@ lazy val root =
   (project in file("."))
     .aggregate(
       core,
+      interstellarFleet,
       runtimeSync,
       runtimeAsync,
       runtimeStreaming,
-      controlTower,
       testSupport,
     )
     .configure(withBaseSettings)

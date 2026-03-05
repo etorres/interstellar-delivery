@@ -97,8 +97,47 @@ We have successfully built a "Galactic Delivery System" that demonstrates the fu
 * __Cats-Effect__: For managing mutable state (_Ref_) and concurrent execution (_IO_).
 * __FS2__: For managing the flow of data, backpressure, and the worker-pool pattern.
 
+---
 
+## Cheat sheet 
 
+```shell
+curl -s http://localhost:8080/fleet\?limit\=100 | jq .
+```
 
+```json
+{
+  "status": {
+    "Fleet-Voyager-1": 120,
+    "Fleet-Voyager-2": 120,
+    "Fleet-Voyager-3": 120
+  },
+  "limit": 100
+}
+```
 
+```shell
+curl -X POST http://localhost:8080/order \
+  -H "Content-Type: application/json" \
+  -d '{"planetName": "Jupiter", "cargo": "Fuel Crystals"}'
+```
 
+```json
+{  
+  "status": "Accepted",
+  "message": "Order for Jupiter dispatched to fleet."
+}
+```
+
+```shell
+curl -X POST http://localhost:8080/order \
+  -H "Content-Type: application/json" \
+  -d '{"planetName": "Mars", "cargo": "Supplies"}'
+```
+
+```json
+{  
+  "status": "Accepted",
+  "message": "Order for Mars dispatched to fleet."
+}
+```
