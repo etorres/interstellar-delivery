@@ -2,12 +2,12 @@ package es.eriktorr
 package interstellar.domain.services.support
 
 import interstellar.domain.model.*
+import interstellar.domain.services.ShippingService.ShippingError
 
 import cats.data.{Chain, Ior, State}
 import cats.implicits.*
 import cats.mtl.{Ask, Chronicle, Raise, Stateful}
 import cats.{Applicative, Functor, Monad}
-import es.eriktorr.interstellar.domain.services.ShippingService.ShippingError
 import munit.FunSuite
 import org.typelevel.log4cats.testing.StructuredTestingLogger
 import org.typelevel.log4cats.testing.StructuredTestingLogger.*

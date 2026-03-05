@@ -71,7 +71,7 @@ lazy val core =
       name := "core",
       libraryDependencies ++= Seq(
         "org.typelevel" %% "cats-core" % "2.13.0",
-        "org.typelevel" %% "cats-effect" % "3.6.3" % Test,
+//        "org.typelevel" %% "cats-effect" % "3.6.3" % Test,
         "org.typelevel" %% "cats-mtl" % "1.6.0",
         "org.typelevel" %% "log4cats-core" % "2.7.1",
         "org.typelevel" %% "log4cats-testing" % "2.7.1" % Test,
@@ -79,7 +79,6 @@ lazy val core =
         "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
-    .dependsOn(testSupport % "compile->test")
 
 lazy val runtimeSync =
   (project in file("modules/runtime-sync"))
@@ -95,7 +94,6 @@ lazy val runtimeSync =
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
-    .dependsOn(testSupport % "compile->test")
 
 lazy val runtimeAsync =
   (project in file("modules/runtime-async"))
@@ -113,7 +111,6 @@ lazy val runtimeAsync =
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
-    .dependsOn(testSupport % "compile->test")
 
 lazy val runtimeStreaming =
   (project in file("modules/runtime-streaming"))
@@ -133,7 +130,6 @@ lazy val runtimeStreaming =
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
-    .dependsOn(testSupport % "compile->test")
 
 lazy val interstellarFleet =
   (project in file("modules/interstellar-fleet"))
@@ -182,17 +178,6 @@ lazy val interstellarFleet =
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
-    .dependsOn(testSupport % "compile->test")
-
-lazy val testSupport =
-  (project in file("modules/test-support"))
-    .configure(withBaseSettings)
-    .settings(
-      name := "test-support",
-      libraryDependencies ++= Seq(
-//        "org.scalameta" %% "munit" % "1.2.3",
-      ),
-    )
 
 lazy val root =
   (project in file("."))
@@ -202,7 +187,6 @@ lazy val root =
       runtimeSync,
       runtimeAsync,
       runtimeStreaming,
-      testSupport,
     )
     .configure(withBaseSettings)
     .settings(

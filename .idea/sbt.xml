@@ -13,7 +13,6 @@
             <option value="$PROJECT_DIR$/modules/runtime-async" />
             <option value="$PROJECT_DIR$/modules/runtime-streaming" />
             <option value="$PROJECT_DIR$/modules/runtime-sync" />
-            <option value="$PROJECT_DIR$/modules/test-support" />
             <option value="$PROJECT_DIR$/project" />
           </set>
         </option>
