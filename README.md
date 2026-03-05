@@ -141,3 +141,14 @@ curl -X POST http://localhost:8080/order \
   "message": "Order for Mars dispatched to fleet."
 }
 ```
+---
+
+Find the Traces:
+
+Go to http://localhost:16686.
+
+Select __interstellar-fleet__ under Service.
+
+Click Find Traces.
+
+You should see the `POST /order` root span and the child `api.receive-order` span created by the `ShippingService`.

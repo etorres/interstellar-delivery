@@ -4,6 +4,8 @@ package interstellar.application
 import interstellar.domain.model.*
 import interstellar.domain.services.ShippingService.ShippingError
 import interstellar.domain.services.{CustomsService, ShippingService}
+import interstellar.infrastructure.LogRecord
+import interstellar.infrastructure.LogRecord.LogLevel
 
 import cats.Monad
 import cats.data.Chain
@@ -16,7 +18,7 @@ final class OrderProcessor[F[_]: Monad](
     customs: CustomsService[F],
 )(using
     S: Stateful[F, Ship],
-    T: Tell[F, Chain[DeliveryEvent]],
+    T: Tell[F, Chain[LogRecord]],
     H: Handle[F, Chain[CustomsWarning]],
 ):
   def processOrder(
@@ -30,8 +32,10 @@ final class OrderProcessor[F[_]: Monad](
         finalShip <- S.get
       yield finalShip
 
-    // In a real app, you'd handle the 'confess' (Fatal Error)
-    // from Chronicle here. For now, we return the ship if successful.
-    H.handleWith(program.map(_.some)): errors =>
-      T.tell(Chain(DeliveryEvent(s"Order Failed: ${errors.toList.map(_.message).mkString}"))) >>
-        Option.empty[Ship].pure[F]
+    // Handle CustomsWarnings (from Chronicle) if they were raised as a fatal "confess"
+    H.handleWith(program.map(_.some)): warnings =>
+      val accumulated = warnings.toList.map(_.message).mkString(", ")
+      val errorMsg = s"Order Failed due to Customs: $accumulated"
+      // Log the failure as a LogRecord so SecretOps can see/redact it
+      T.tell(Chain.one(LogRecord(LogLevel.ERROR, errorMsg, Map.empty)))
+        >> Option.empty[Ship].pure[F]

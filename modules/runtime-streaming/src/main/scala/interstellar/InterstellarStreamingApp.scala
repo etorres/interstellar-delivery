@@ -4,6 +4,7 @@ package interstellar
 import interstellar.domain.model.*
 import interstellar.domain.services.ShippingService
 import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.infrastructure.LogRecord
 
 import cats.data.{Chain, EitherT}
 import cats.effect.std.Queue
@@ -32,7 +33,7 @@ object InterstellarStreamingApp extends IOApp.Simple:
     for
       // A. Setup Shared Concurrent State
       queue <- Queue.bounded[IO, Order](10)
-      logRef <- Ref[IO].of(Chain.empty[DeliveryEvent])
+      logRef <- Ref[IO].of(Chain.empty[LogRecord])
       registry <- Ref[IO].of(Map.empty[Int, Ref[IO, Ship]])
 
       // B. Static Configuration (The Environment)
@@ -46,10 +47,10 @@ object InterstellarStreamingApp extends IOApp.Simple:
 
       // C. Define MTL Instances for our Effect stack (The Bridge)
       // Shared Log Capability
-      given Tell[Effect, Chain[DeliveryEvent]] =
-        new Tell[Effect, Chain[DeliveryEvent]]:
+      given Tell[Effect, Chain[LogRecord]] =
+        new Tell[Effect, Chain[LogRecord]]:
           override def functor: Functor[Effect] = cats.Applicative[Effect]
-          override def tell(log: Chain[DeliveryEvent]): Effect[Unit] =
+          override def tell(log: Chain[LogRecord]): Effect[Unit] =
             EitherT.liftF(logRef.update(_ ++ log))
 
       // D. Worker Provisioning with Registration
@@ -120,7 +121,7 @@ object InterstellarStreamingApp extends IOApp.Simple:
               s"""
                  |--- FLEET STATUS ---
                  |--- FUEL REMAINING: ${statuses.mkString(" | ")} ---
-                 |--- RECENT LOG: ${logs.lastOption.map(_.msg).getOrElse("No logs")} ---
+                 |--- RECENT LOG: ${logs.lastOption.map(_.message).getOrElse("No logs")} ---
                  |""".stripMargin,
             )
           yield ()

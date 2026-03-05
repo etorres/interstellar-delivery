@@ -2,6 +2,7 @@ package es.eriktorr
 package interstellar
 
 import interstellar.domain.model.*
+import interstellar.infrastructure.LogRecord
 import interstellar.repository.ShipStore
 
 import cats.data.Chain
@@ -32,12 +33,12 @@ trait Context:
         cache.set(ship) <*
           shipStore.updateShip(id, ship).start
 
-  final def eventCollector(
-      eventsRef: Ref[IO, Chain[DeliveryEvent]],
-  ): Tell[IO, Chain[DeliveryEvent]] =
-    new Tell[IO, Chain[DeliveryEvent]]:
+  final def logCollector(
+      logsRef: Ref[IO, Chain[LogRecord]],
+  ): Tell[IO, Chain[LogRecord]] =
+    new Tell[IO, Chain[LogRecord]]:
       override def functor: Functor[IO] =
         summon[Applicative[IO]]
 
-      override def tell(event: Chain[DeliveryEvent]): IO[Unit] =
-        eventsRef.update(_ ++ event)
+      override def tell(log: Chain[LogRecord]): IO[Unit] =
+        logsRef.update(_ ++ log)

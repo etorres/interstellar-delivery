@@ -4,6 +4,7 @@ package interstellar
 import interstellar.domain.model.*
 import interstellar.domain.services.ShippingService
 import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.infrastructure.LogRecord
 
 import cats.data.{Chain, EitherT}
 import cats.effect.{IO, IOApp, Ref}
@@ -23,7 +24,7 @@ object InterstellarIOApp extends IOApp.Simple:
     for
       // Setup initial concurrent state
       shipRef <- Ref[IO].of(Ship(500, "The IO-Voyager"))
-      logRef <- Ref[IO].of(Chain.empty[DeliveryEvent])
+      logRef <- Ref[IO].of(Chain.empty[LogRecord])
 
       // Initial Data
       map = StarMap(Map("Jupiter" -> Planet("Jupiter", 400)))
@@ -31,10 +32,10 @@ object InterstellarIOApp extends IOApp.Simple:
       // Define MTL Instances for our IO-based stack
       given Ask[Effect, StarMap] = Ask.const[Effect, StarMap](map)
 
-      given Tell[Effect, Chain[DeliveryEvent]] =
-        new Tell[Effect, Chain[DeliveryEvent]]:
+      given Tell[Effect, Chain[LogRecord]] =
+        new Tell[Effect, Chain[LogRecord]]:
           override def functor: Functor[Effect] = cats.Applicative[Effect]
-          override def tell(log: Chain[DeliveryEvent]): Effect[Unit] =
+          override def tell(log: Chain[LogRecord]): Effect[Unit] =
             EitherT.liftF(logRef.update(_ ++ log))
 
       given Stateful[Effect, Ship] =
@@ -67,5 +68,5 @@ object InterstellarIOApp extends IOApp.Simple:
       finalShip <- shipRef.get
       logs <- logRef.get
       _ <- IO.println(s"Mission Finished. Fuel: ${finalShip.fuel}")
-      _ <- logs.traverse(e => IO.println(s"[LOG]: ${e.msg}"))
+      _ <- logs.traverse(e => IO.println(s"[LOG]: ${e.message}"))
     yield ()

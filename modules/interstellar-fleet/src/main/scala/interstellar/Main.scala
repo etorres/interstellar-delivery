@@ -8,6 +8,7 @@ import interstellar.domain.services.ShippingService.ShippingError.{
   InsufficientFuel,
   UnreachablePlanet,
 }
+import interstellar.infrastructure.LogRecord
 import interstellar.infrastructure.api.{InterstellarApi, TracedHttp4s}
 import interstellar.infrastructure.persistence.DatabaseModule
 
@@ -44,7 +45,7 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
       for
         // A. Setup Shared Concurrent State
         queue <- Queue.bounded[IO, Order](10)
-        eventsRef <- Ref[IO].of(Chain.empty[DeliveryEvent])
+        logRef <- Ref[IO].of(Chain.empty[LogRecord])
 
         // B. Static Configuration (The Environment)
         starMap = StarMap(
@@ -57,7 +58,7 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
 
         // C. Define MTL Instances for our Effect stack (The Bridge)
         given Ask[IO, StarMap] = Ask.const[IO, StarMap](starMap)
-        // TODO: given Tell[IO, Chain[DeliveryEvent]] = eventCollector(eventsRef)
+        given Tell[IO, Chain[LogRecord]] = logCollector(logRef)
 
         given MeterProvider[IO] = openTelemetry.sdk.meterProvider
         given TracerProvider[IO] = openTelemetry.sdk.tracerProvider
