@@ -7,7 +7,6 @@ import interstellar.repository.ShipStore
 import cats.effect.IO
 import cats.effect.std.Queue
 import cats.implicits.*
-import io.circe.Json
 import org.http4s.circe.CirceEntityCodec.given
 import org.http4s.dsl.io.*
 import org.http4s.{HttpRoutes, QueryParamDecoder}
@@ -27,27 +26,22 @@ object InterstellarApi:
     val logger = LoggerFactory[IO].getLogger
     HttpRoutes.of[IO]:
       case request @ POST -> Root / "order" =>
-        for
-          json <- request.as[Json]
-          enrichedJson = json.deepMerge(
-            Json.obj("retries" -> Json.fromInt(3)),
-          )
-          order <- enrichedJson.as[Order].liftTo[IO]
-          _ <- T
-            .span("api.receive-order")
-            .use: span =>
-              for
-                _ <- span.addAttribute(Attribute("order.planet", order.planetName))
-                _ <- logger.info(Map("planet" -> order.planetName))("Received new delivery request")
-                _ <- queue.offer(order)
-              yield ()
-          response <- Ok(
-            Map(
-              "status" -> "Accepted",
-              "message" -> s"Order for ${order.planetName} dispatched to fleet.",
-            ),
-          )
-        yield response
+        T
+          .span("api.receive-order")
+          .use: span =>
+            for
+              rawOrder <- request.as[Order]
+              order = rawOrder.copy(traceContext = span.context.some)
+              _ <- span.addAttribute(Attribute("order.planet", order.planetName))
+              _ <- logger.info(Map("planet" -> order.planetName))("Received new delivery request")
+              _ <- queue.offer(order)
+              response <- Ok(
+                Map(
+                  "status" -> "Accepted",
+                  "message" -> s"Order for ${order.planetName} dispatched to fleet.",
+                ),
+              )
+            yield response
 
       case GET -> Root / "fleet" :? Limit(maybeLimit) =>
         for
