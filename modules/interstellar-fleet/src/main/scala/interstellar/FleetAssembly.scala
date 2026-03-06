@@ -1,13 +1,11 @@
 package es.eriktorr
 package interstellar
 
-import interstellar.application.{OrderProcessor, SecretOps}
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
-import interstellar.domain.services.{CustomsService, ShippingService}
-import interstellar.effect.MissionStack
-import interstellar.effect.stack.given
-import interstellar.infrastructure.{InterceptableFactory, LogRecord}
+import interstellar.domain.models.*
+import interstellar.infrastructure.MtlBridge.given
+import interstellar.infrastructure.{InterceptableFactory, LogRecord, MissionStack}
+import interstellar.security.SecretOps
+import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
 import cats.data.{Chain, Ior, IorT, WriterT}
 import cats.effect.IO

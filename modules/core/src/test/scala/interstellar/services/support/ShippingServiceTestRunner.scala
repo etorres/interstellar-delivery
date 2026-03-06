@@ -1,8 +1,7 @@
 package es.eriktorr
-package interstellar.domain.services.support
+package interstellar.services.support
 
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.domain.models.*
 
 import cats.data.{Chain, Ior, State}
 import cats.implicits.*

@@ -1,14 +1,15 @@
 package es.eriktorr
-package interstellar.domain.services
+package interstellar.services
 
-import interstellar.domain.model.*
-import interstellar.domain.services.support.ShippingServiceTestRunner
-import interstellar.domain.services.support.ShippingServiceTestRunner.{
+import interstellar.domain.models.*
+import interstellar.services.support.ShippingServiceTestRunner
+import interstellar.services.support.ShippingServiceTestRunner.{
   statefulLoggerFactory,
   TestEffect,
   TestState,
   given,
 }
+import interstellar.services.{CustomsService, ShippingService}
 
 import org.typelevel.log4cats.LoggerFactory
 

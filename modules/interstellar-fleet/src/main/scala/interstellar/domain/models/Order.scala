@@ -1,5 +1,5 @@
 package es.eriktorr
-package interstellar.domain.model
+package interstellar.domain.models
 
 import cats.derived.*
 import cats.{Eq, Show}

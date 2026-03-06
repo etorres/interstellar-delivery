@@ -1,8 +1,7 @@
 package es.eriktorr
-package interstellar.effect
+package interstellar.infrastructure
 
-import interstellar.domain.model.CustomsWarning
-import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.domain.models.*
 import interstellar.infrastructure.LogRecord
 
 import cats.data.{Chain, IorT, WriterT}
@@ -14,7 +13,7 @@ import org.typelevel.otel4s.trace.Tracer
 
 type MissionStack[A] = WriterT[IorT[IO, Chain[CustomsWarning], *], Chain[LogRecord], A]
 
-object stack:
+object MtlBridge:
   private given KindTransformer[IO, MissionStack] =
     new KindTransformer[IO, MissionStack]:
       override val liftK: IO ~> MissionStack =

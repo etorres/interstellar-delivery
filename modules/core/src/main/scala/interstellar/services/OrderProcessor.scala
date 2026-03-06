@@ -1,9 +1,7 @@
 package es.eriktorr
-package interstellar.application
+package interstellar.services
 
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
-import interstellar.domain.services.{CustomsService, ShippingService}
+import interstellar.domain.models.*
 import interstellar.infrastructure.LogRecord
 import interstellar.infrastructure.LogRecord.LogLevel
 

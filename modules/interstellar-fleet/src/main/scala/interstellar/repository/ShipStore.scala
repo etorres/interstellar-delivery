@@ -1,7 +1,7 @@
 package es.eriktorr
 package interstellar.repository
 
-import interstellar.domain.model.Ship
+import interstellar.domain.models.Ship
 import interstellar.repository.ShipStore.ShipWithId
 
 import cats.effect.IO

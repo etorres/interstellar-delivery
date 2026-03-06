@@ -1,12 +1,8 @@
 package es.eriktorr
-package interstellar.domain.services
+package interstellar.services
 
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
-import interstellar.domain.services.ShippingService.ShippingError.{
-  InsufficientFuel,
-  UnreachablePlanet,
-}
+import interstellar.domain.models.*
+import interstellar.domain.models.ShippingError.{InsufficientFuel, UnreachablePlanet}
 
 import cats.Monad
 import cats.implicits.*
@@ -15,8 +11,6 @@ import cats.mtl.{Ask, Raise, Stateful}
 import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.otel4s.Attribute
 import org.typelevel.otel4s.trace.Tracer
-
-import scala.util.control.NoStackTrace
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
 final class ShippingService[F[_]: {LoggerFactory, Monad, Tracer}](using
@@ -65,17 +59,3 @@ final class ShippingService[F[_]: {LoggerFactory, Monad, Tracer}](using
       "ship.name" -> ship.name,
       "target" -> planet.name,
     )
-
-object ShippingService:
-  enum ShippingError(
-      val planetName: String,
-      val shipId: String,
-  ) extends RuntimeException
-      with NoStackTrace:
-    case UnreachablePlanet(
-        override val planetName: String,
-    ) extends ShippingError(planetName, "unknown")
-    case InsufficientFuel(
-        override val planetName: String,
-        override val shipId: String,
-    ) extends ShippingError(planetName, shipId)

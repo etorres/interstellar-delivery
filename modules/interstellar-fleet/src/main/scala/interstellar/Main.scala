@@ -1,12 +1,8 @@
 package es.eriktorr
 package interstellar
 
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
-import interstellar.domain.services.ShippingService.ShippingError.{
-  InsufficientFuel,
-  UnreachablePlanet,
-}
+import interstellar.domain.models.*
+import interstellar.domain.models.ShippingError.{InsufficientFuel, UnreachablePlanet}
 import interstellar.infrastructure.api.{InterstellarApi, TracedHttp4s}
 import interstellar.infrastructure.persistence.DatabaseModule
 

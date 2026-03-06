@@ -1,7 +1,7 @@
 package es.eriktorr
-package interstellar.domain.services
+package interstellar.services
 
-import interstellar.domain.model.*
+import interstellar.domain.models.*
 
 import cats.Monad
 import cats.data.Chain

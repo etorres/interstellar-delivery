@@ -1,7 +1,7 @@
 package es.eriktorr
 package interstellar.infrastructure.persistence
 
-import interstellar.domain.model.Ship
+import interstellar.domain.models.Ship
 import interstellar.repository.ShipStore
 import interstellar.repository.ShipStore.ShipWithId
 

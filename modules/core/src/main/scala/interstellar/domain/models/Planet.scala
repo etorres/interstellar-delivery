@@ -1,5 +1,5 @@
 package es.eriktorr
-package interstellar.domain.model
+package interstellar.domain.models
 
 final case class Planet(
     name: String,

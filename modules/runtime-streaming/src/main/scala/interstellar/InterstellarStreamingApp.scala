@@ -1,10 +1,9 @@
 package es.eriktorr
 package interstellar
 
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService
-import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.domain.models.*
 import interstellar.infrastructure.LogRecord
+import interstellar.services.ShippingService
 
 import cats.data.{Chain, EitherT}
 import cats.effect.std.Queue

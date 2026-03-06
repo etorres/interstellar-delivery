@@ -1,10 +1,9 @@
 package es.eriktorr
-package interstellar.application
+package interstellar.security
 
-import interstellar.application.OrderProcessor
-import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService.ShippingError
+import interstellar.domain.models.*
 import interstellar.infrastructure.LogRecord
+import interstellar.services.OrderProcessor
 
 import cats.Monad
 import cats.data.Chain

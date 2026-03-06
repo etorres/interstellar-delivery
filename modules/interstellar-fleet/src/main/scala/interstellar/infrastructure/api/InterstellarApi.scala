@@ -1,7 +1,7 @@
 package es.eriktorr
 package interstellar.infrastructure.api
 
-import interstellar.domain.model.Order
+import interstellar.domain.models.Order
 import interstellar.repository.ShipStore
 
 import cats.effect.IO
