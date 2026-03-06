@@ -55,85 +55,72 @@ lazy val withBaseSettings: Project => Project =
     Test / logBuffered := false,
   )
 
-lazy val withMunitCatsEffect: Project => Project =
+lazy val withBaseDeps: Project => Project =
   withBaseSettings.compose(
     _.settings(
       libraryDependencies ++= Seq(
-        "org.typelevel" %% "munit-cats-effect" % "2.1.0" % Test,
+        "org.typelevel" %% "cats-core" % "2.13.0",
+        "org.typelevel" %% "cats-mtl" % "1.6.0",
+        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     ),
   )
 
 lazy val core =
   (project in file("modules/core"))
-    .configure(withMunitCatsEffect)
+    .configure(withBaseDeps)
     .settings(
       name := "core",
       libraryDependencies ++= Seq(
-        "org.typelevel" %% "cats-core" % "2.13.0",
-//        "org.typelevel" %% "cats-effect" % "3.6.3" % Test,
-        "org.typelevel" %% "cats-mtl" % "1.6.0",
-        "org.typelevel" %% "log4cats-core" % "2.7.1",
+        "org.scalameta" %% "munit" % "1.2.4" % Test,
         "org.typelevel" %% "log4cats-testing" % "2.7.1" % Test,
         "org.typelevel" %% "otel4s-core-common" % "0.15.1",
-        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
 
 lazy val runtimeSync =
   (project in file("modules/runtime-sync"))
-    .configure(withMunitCatsEffect)
+    .configure(withBaseDeps)
     .settings(
       name := "runtime-sync",
       libraryDependencies ++= Seq(
-        "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-kernel" % "2.13.0",
-        "org.typelevel" %% "cats-mtl" % "1.6.0",
-        "org.typelevel" %% "log4cats-core" % "2.7.1",
-        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
 
 lazy val runtimeAsync =
   (project in file("modules/runtime-async"))
-    .configure(withMunitCatsEffect)
+    .configure(withBaseDeps)
     .settings(
       name := "runtime-async",
       libraryDependencies ++= Seq(
-        "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-effect" % "3.6.3",
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
-        "org.typelevel" %% "cats-mtl" % "1.6.0",
-        "org.typelevel" %% "log4cats-core" % "2.7.1",
         "org.typelevel" %% "otel4s-core-common" % "0.15.1",
-        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
 
 lazy val runtimeStreaming =
   (project in file("modules/runtime-streaming"))
-    .configure(withMunitCatsEffect)
+    .configure(withBaseDeps)
     .settings(
       name := "runtime-streaming",
       libraryDependencies ++= Seq(
         "co.fs2" %% "fs2-core" % "3.12.2",
-        "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-effect" % "3.6.3",
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
         "org.typelevel" %% "cats-effect-std" % "3.6.3",
-        "org.typelevel" %% "cats-mtl" % "1.6.0",
-        "org.typelevel" %% "log4cats-core" % "2.7.1",
         "org.typelevel" %% "otel4s-core-common" % "0.15.1",
-        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
       ),
     )
     .dependsOn(core % "compile->compile;test->test")
 
 lazy val interstellarFleet =
   (project in file("modules/interstellar-fleet"))
-    .configure(withMunitCatsEffect)
+    .configure(withBaseDeps)
     .settings(
       name := "interstellar-fleet",
       libraryDependencies ++= Seq(
@@ -159,19 +146,15 @@ lazy val interstellarFleet =
         "org.tpolecat" %% "doobie-core" % "1.0.0-RC12",
         "org.tpolecat" %% "doobie-free" % "1.0.0-RC12",
         "org.tpolecat" %% "doobie-h2" % "1.0.0-RC12",
-        "org.typelevel" %% "cats-core" % "2.13.0",
         "org.typelevel" %% "cats-effect" % "3.6.3",
         "org.typelevel" %% "cats-effect-kernel" % "3.6.3",
         "org.typelevel" %% "cats-effect-std" % "3.6.3",
         "org.typelevel" %% "cats-free" % "2.13.0",
         "org.typelevel" %% "cats-kernel" % "2.13.0",
-        "org.typelevel" %% "cats-mtl" % "1.6.0",
         "org.typelevel" %% "kittens" % "3.5.0",
-        "org.typelevel" %% "log4cats-core" % "2.7.1",
         "org.typelevel" %% "log4cats-slf4j" % "2.7.1",
         "org.typelevel" %% "otel4s-core-common" % "0.15.1",
         "org.typelevel" %% "otel4s-core-metrics" % "0.15.1",
-        "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
         "org.typelevel" %% "otel4s-sdk" % "0.16.1",
         "org.typelevel" %% "otel4s-sdk-common" % "0.16.1",
         "org.typelevel" %% "otel4s-sdk-exporter" % "0.16.1",

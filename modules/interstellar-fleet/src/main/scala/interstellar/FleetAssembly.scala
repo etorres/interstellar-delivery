@@ -55,7 +55,7 @@ object FleetAssembly:
       .flatMap: auditLogger =>
         logs
           .traverse: logRecord =>
-            auditLogger.info(logRecord.context)(logRecord.message)
+            auditLogger.info(logRecord.context)(s"🕵 ${logRecord.message}")
           .void
 
   private def reportWarnings(
