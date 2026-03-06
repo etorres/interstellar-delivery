@@ -2,7 +2,7 @@ package es.eriktorr
 package interstellar.security
 
 import interstellar.domain.models.*
-import interstellar.infrastructure.{InterceptableFactory, LogRecord}
+import interstellar.infrastructure.{DualStreamFactory, LogRecord}
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
@@ -12,6 +12,7 @@ import cats.mtl.Handle
 import cats.mtl.Handle.handleKleisli
 import munit.FunSuite
 import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.noop.NoOpFactory
 import org.typelevel.otel4s.trace.Tracer
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
@@ -27,7 +28,8 @@ final class SecretOpsSuite extends FunSuite:
     val publicMap = StarMap(Map("Mars" -> Planet("Mars", 40)))
     val secretMap = StarMap(Map("Sector-42" -> Planet("Sector-42", 50)))
 
-    given LoggerFactory[EffectStack] = InterceptableFactory.create[EffectStack]
+    given LoggerFactory[EffectStack] =
+      DualStreamFactory.create[EffectStack](NoOpFactory[EffectStack])
     given Tracer[EffectStack] = Tracer.noop[EffectStack]
 
     val shipping = new ShippingService[EffectStack]

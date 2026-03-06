@@ -14,12 +14,14 @@ import org.typelevel.otel4s.trace.Tracer
 type MissionStack[A] = WriterT[IorT[IO, Chain[CustomsWarning], *], Chain[LogRecord], A]
 
 object MtlBridge:
+  val ioToMissionStack: IO ~> MissionStack =
+    new (IO ~> MissionStack):
+      override def apply[A](fa: IO[A]): MissionStack[A] =
+        WriterT.liftF(IorT.liftF(fa))
+
   private given KindTransformer[IO, MissionStack] =
     new KindTransformer[IO, MissionStack]:
-      override val liftK: IO ~> MissionStack =
-        new (IO ~> MissionStack):
-          override def apply[A](fa: IO[A]): MissionStack[A] =
-            WriterT.liftF(IorT.liftF(fa))
+      override val liftK: IO ~> MissionStack = ioToMissionStack
 
       override def limitedMapK[A](
           ga: MissionStack[A],

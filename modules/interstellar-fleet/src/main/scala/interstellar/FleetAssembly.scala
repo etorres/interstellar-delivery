@@ -2,8 +2,8 @@ package es.eriktorr
 package interstellar
 
 import interstellar.domain.models.*
-import interstellar.infrastructure.MtlBridge.given
-import interstellar.infrastructure.{InterceptableFactory, LogRecord, MissionStack}
+import interstellar.infrastructure.MtlBridge.{ioToMissionStack, given}
+import interstellar.infrastructure.{DualStreamFactory, LogRecord, MissionStack}
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
@@ -26,7 +26,8 @@ object FleetAssembly:
       L: LoggerFactory[IO],
       R: Raise[IO, ShippingError],
   ): IO[Unit] =
-    given LoggerFactory[MissionStack] = InterceptableFactory.create[MissionStack]
+    given LoggerFactory[MissionStack] =
+      DualStreamFactory.create[MissionStack](L.mapK(ioToMissionStack))
 
     val shipping = ShippingService[MissionStack]
     val customs = CustomsService[MissionStack]
@@ -34,22 +35,28 @@ object FleetAssembly:
     val processor = OrderProcessor[MissionStack](shipping, customs)
     val secretOps = SecretOps[MissionStack](processor)
 
-    val missionAction = secretOps.executeSecretMission(order.planetName, order.cargo, map)
+    val missionAction =
+      secretOps.executeSecretMission(
+        order.planetName,
+        order.cargo,
+        map,
+      )
 
     missionAction.run.value.flatMap:
       case Ior.Left(failures) => reportFailure(failures)
-      case Ior.Right((logs, _)) => flushLogs(logs)
-      case Ior.Both(warnings, (logs, _)) =>
-        reportWarnings(warnings) >> flushLogs(logs)
+      case Ior.Right((redactedLogs, _)) => saveToAuditTrail(redactedLogs)
+      case Ior.Both(warnings, (redactedLogs, _)) =>
+        reportWarnings(warnings) >> saveToAuditTrail(redactedLogs)
 
-  private def flushLogs(
+  private def saveToAuditTrail(
       logs: Chain[LogRecord],
   )(using L: LoggerFactory[IO]) =
-    val logger = L.getLogger
-    logs
-      .traverse: logRecord =>
-        logger.info(logRecord.context)(logRecord.message)
-      .void
+    L.fromName("audit-trail")
+      .flatMap: auditLogger =>
+        logs
+          .traverse: logRecord =>
+            auditLogger.info(logRecord.context)(logRecord.message)
+          .void
 
   private def reportWarnings(
       warnings: Chain[CustomsWarning],

@@ -2,7 +2,7 @@ package es.eriktorr
 package interstellar
 
 import interstellar.domain.models.*
-import interstellar.infrastructure.{InterceptableFactory, LogRecord}
+import interstellar.infrastructure.{DualStreamFactory, LogRecord}
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
@@ -11,6 +11,7 @@ import cats.data.*
 import cats.mtl.Handle
 import cats.mtl.Handle.handleKleisli
 import org.typelevel.log4cats.LoggerFactory
+import org.typelevel.log4cats.noop.NoOpFactory
 import org.typelevel.otel4s.trace.Tracer
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
@@ -32,7 +33,8 @@ object InterstellarApp:
   private type EffectStack[A] = ReaderT[ShipStack, StarMap, A]
 
   def run(): Unit =
-    given LoggerFactory[EffectStack] = InterceptableFactory.create[EffectStack]
+    given LoggerFactory[EffectStack] =
+      DualStreamFactory.create[EffectStack](NoOpFactory[EffectStack])
     given Tracer[EffectStack] = Tracer.noop[EffectStack]
 
     // 1. Instantiate the Services
