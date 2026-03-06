@@ -1,5 +1,5 @@
 package es.eriktorr
-package interstellar
+package interstellar.application
 
 import interstellar.domain.models.Ship
 import interstellar.repository.ShipStore

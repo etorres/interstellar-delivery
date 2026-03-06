@@ -1,101 +1,91 @@
-# Mastering Functional Capabilities with Cats-MTL: A Galactic Guide
+# Interstellar Fleet: Secure Observability Stack
+A production-grade demonstration of __Typelevel Scala 2026__, showcasing how to build a mission-critical system with distributed tracing, reified logging, and multi-layered security using __MTL (Monad Transformer Library)__.
 
-Functional programming often leads us to "Monad Transformer Stacks." While powerful, these stacks can become rigid and hard to test. __Cats-MTL__ offers a better way: __Capability Traits__. Instead of saying what our stack is, we describe what it can do.
+## Project Vision
 
-## 1. The Core Capabilities
+In an interstellar fleet, data is as valuable as fuel. This project solves the "Three Pillars" problem for enterprise applications:
 
-In our __Interstellar Delivery System__, we used the six primary typeclasses of `cats-mtl`.
-
-| Capability  | Purpose                | In Our Project                                                                 |
-|-------------|------------------------|--------------------------------------------------------------------------------|
-| `Ask`       | Read-only config       | Accessing the StarMap for planet coordinates.                                  |
-| `Local`     | Scoped config          | Overriding the map to use "Secret Bases" for one specific mission.             |
-| `Tell`      | Unidirectional logging | Emitting DeliveryEvents (audit logs) without affecting logic.                  |
-| `Listen`    | Log eavesdropping      | Monitoring logs to intercept or redact information.                            |
-| `Censor`    | Log modification       | Redacting sensitive coordinates from logs before they are finalized.           |
-| `Stateful`  | Read/Write state       | Tracking the Ship fuel and location throughout a journey.                      |
-| `Chronicle` | Partial success        | Handling "Customs": warnings for minor issues, fatal errors for illegal cargo. |
+1. __Tracing:__ End-to-end visibility from HTTP to background workers using `otel4s`.
+2. __Security:__ Automatic redaction of classified coordinates in audit logs via `MTL Censor`.
+3. __Resilience:__ Typed error handling that distinguishes between recoverable warnings and fatal engine failures.
 
 ---
 
-## 2. The Architecture: Tagless Final + MTL
+## The Tech Stack
 
-The "Win" of this project was writing services that don't know about `IO`, `ReaderT`, or `StateT`.
+* __Core:__ [Cats Effect](https://typelevel.org/cats-effect/) & [Cats MTL](https://typelevel.org/cats-mtl/)
+* __Observability:__ [Otel4s](https://typelevel.org/otel4s/) (OpenTelemetry for Scala)
+* __Logging:__ [Log4cats](https://typelevel.org/log4cats/) backed by Log4j2 (Dual-stream XML configuration)
+* __API:__ [Http4s](https://http4s.org/) with Trace Middleware
 
-### The Service Layer
+---
 
-Our `ShippingService` only asked for the _abilities_ it needed. This makes the code self-documenting and highly restricted:
+## Architecture: The "Mission Stack"
+
+The project utilizes a __Just-In-Time Transformer Stack__ to handle complex security requirements without polluting the global `IO` context.
 
 ```scala 3
-class ShippingService[F[_]](using 
-  A: Ask[F, StarMap], 
-  S: Stateful[F, Ship], 
-  T: Tell[F, Chain[DeliveryEvent]]
-) { ... }
+type MissionStack[A] = WriterT[IorT[IO, Chain[CustomsWarning], *], Chain[LogRecord], A]
 ```
 
-If a developer tries to modify the `StarMap` here, the code won't compile because `Ask` only allows reading. This is __Least Privilege__ applied to code.
+Key Components:
+
+* __Dual-Stream Factory:__ Simultaneously sends raw logs to the console for SREs and captures logs as data for the audit trail.
+* __The SecretOps Sandbox:__ A security boundary that catches fatal errors, redacts sensitive information, and flushes a clean audit trail before re-raising exceptions.
+* __KindTransformer Bridge:__ A custom bridge that allows the `Otel4s` Tracer to tunnel through transformer layers.
 
 ---
 
-## 3. The "Gotchas" and Solutions
+## Quick Start
 
-During development, we encountered three classic MTL hurdles:
+### Prerequisites
 
-### A. The Transformer Sandwich (IorT vs EitherT)
+* Docker (for Jaeger & OpenTelemetry Collector)
+* JDK 25+
+* sbt 1.9+
 
-We initially used `EitherT` for error handling, but `Chronicle` failed to compile.
+1. Launch the Infrastructure
 
-* __The Lesson__: `Chronicle` requires a data type that supports "Both" (Error + Success). We swapped `EitherT` for `IorT` to allow the system to keep moving while accumulating warnings.
+```shell
+docker-compose up -d  # Starts Jaeger at http://localhost:16686
+```
 
-### B. The Handle/Raise vs MonadError Conflict
+2. Run the Fleet
 
-We tried to catch `Throwable` using `MonadError`, but our stack was defined to handle `Chain[CustomsWarning]`.
 
-* __The Lesson__: Use `Handle[F, E]` and `Raise[F, E]`. They are more granular than `MonadError`. They allow you to handle specific business errors (`CustomsWarning`) separately from system exceptions.
+```shell
+sbt run
+```
 
-### C. The Double-Logging Trap
+3. Execute a Secret Mission
 
-Using `Listen` to redact logs resulted in messages appearing twice.
-
-* __The Lesson__: `Listen` does not consume logs. To modify the stream, use `Censor`. It applies a function to the log buffer before it reaches the parent context, ensuring sensitive data is never actually written to the final output.
-
----
-
-## 4. Testing: The MTL Superpower
-
-Perhaps the most significant advantage is how we tested the logic. We didn't need a single "Mock" object. Instead, we used a simple _State_ __Monad__ in our unit tests.
-
-By defining how `State[TestState, A]` behaves as an `Ask` or a `Tell`, we were able to:
-
-1. Initialize a "World" (`TestState`).
-2. Run the logic.
-3. Assert against the final, immutable `TestState`.
-
-This makes tests __deterministic, fast, and free of side effects__.
+```shell
+curl -X POST http://localhost:8080/order \
+  -H "Content-Type: application/json" \
+  -d '{"planetName": "Mars", "cargo": "Classified-ID-999"}'
+```
 
 ---
 
-## 5. Final Workflow: The Monad Stack
+## Verification
 
-Finally, we wired everything together in the `Main` entry point. While our business logic is "capability-based," our execution is still a "Stack":
-
-1. `IorT` (Top layer) for Chronicle/Errors.
-2. `ReaderT` for the Map environment.
-3. `StateT` for the Ship’s physical state.
-4. `WriterT` (Bottom layer) for the Log collection.
+* __Live Logs:__ See immediate `INFO` logs in your terminal with raw data.
+* __Audit Logs:__ Check `logs/audit.log` to see the redacted version (`Classified-ID-***`).
+* __Jaeger:__ Open the UI to see the full trace, including the internal logic of the `ShippingService` and `CustomsService`.
 
 ---
 
-## Conclusion
+## Lessons Learned
 
-`cats-mtl` takes some time to click, but once it does, it changes how you think about software. You stop building "objects" and start building __composable requirements__.
+* __MTL > Manual Passing:__ Using `Ask` and `Stateful` keeps service signatures clean and testable.
+* __Logs as Data:__ Reifying logs allows for powerful post-processing (redaction, enrichment) that isn't possible with side-effecting loggers.
+* __Explicit Bridges:__ The 2026 Typelevel ecosystem favors explicit `KindTransformers` over "magic" implicits, leading to faster compile times and better error messages.
 
-We have successfully built a "Galactic Delivery System" that demonstrates the full power of the Typelevel stack:
+---
 
-* __Cats-MTL__: For clean, testable business logic and capability-based DI.
-* __Cats-Effect__: For managing mutable state (_Ref_) and concurrent execution (_IO_).
-* __FS2__: For managing the flow of data, backpressure, and the worker-pool pattern.
+## Safe travels, Commander.
+
+_For architectural questions, please refer to the Troubleshooting Guide or open a sub-space transmission (GitHub Issue)._
 
 ---
 
@@ -141,9 +131,12 @@ curl -X POST http://localhost:8080/order \
   "message": "Order for Mars dispatched to fleet."
 }
 ```
----
 
-Find the Traces:
+Illegal cargo: Plutonium
+
+Problematic cargo: Unlicensed Space Grapes
+
+### Find the Traces:
 
 Go to http://localhost:16686.
 

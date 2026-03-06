@@ -6,7 +6,7 @@ import interstellar.infrastructure.{DualStreamFactory, LogRecord}
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
-import cats.Eval
+import cats.{Eval, MonadError, MonadThrow}
 import cats.data.*
 import cats.mtl.Handle
 import cats.mtl.Handle.handleKleisli
@@ -15,7 +15,7 @@ import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.log4cats.noop.NoOpFactory
 import org.typelevel.otel4s.trace.Tracer
 
-@SuppressWarnings(Array("org.wartremover.warts.Any"))
+@SuppressWarnings(Array("org.wartremover.warts.Any", "org.wartremover.warts.AsInstanceOf"))
 final class SecretOpsSuite extends FunSuite:
   test("should redact numbers in logs and use the secret map"):
     type FatalErrorStack[A] = EitherT[Eval, ShippingError, A]
@@ -23,6 +23,13 @@ final class SecretOpsSuite extends FunSuite:
     type EventStack[A] = WriterT[WarningStack, Chain[LogRecord], A]
     type ShipStack[A] = StateT[EventStack, Ship, A]
     type EffectStack[A] = ReaderT[ShipStack, StarMap, A]
+
+    given MonadThrow[FatalErrorStack] =
+      summon[MonadError[FatalErrorStack, ShippingError]]
+        .asInstanceOf[MonadThrow[FatalErrorStack]]
+
+    given MonadThrow[EffectStack] =
+      summon[MonadThrow[EffectStack]]
 
     val initialShip = Ship(100, "Ghost-01")
     val publicMap = StarMap(Map("Mars" -> Planet("Mars", 40)))

@@ -5,13 +5,16 @@ import scala.util.control.NoStackTrace
 
 enum ShippingError(
     val planetName: String,
-    val shipId: String,
 ) extends RuntimeException
     with NoStackTrace:
   case UnreachablePlanet(
       override val planetName: String,
-  ) extends ShippingError(planetName, "unknown")
+  ) extends ShippingError(planetName)
   case InsufficientFuel(
       override val planetName: String,
-      override val shipId: String,
-  ) extends ShippingError(planetName, shipId)
+      shipId: String,
+  ) extends ShippingError(planetName)
+  case CustomsRejection(
+      override val planetName: String,
+      cargo: String,
+  ) extends ShippingError(planetName)

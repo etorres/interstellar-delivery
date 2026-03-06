@@ -6,7 +6,7 @@ import interstellar.infrastructure.{DualStreamFactory, LogRecord}
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 
-import cats.Eval
+import cats.{Eval, MonadError, MonadThrow}
 import cats.data.*
 import cats.mtl.Handle
 import cats.mtl.Handle.handleKleisli
@@ -14,7 +14,7 @@ import org.typelevel.log4cats.LoggerFactory
 import org.typelevel.log4cats.noop.NoOpFactory
 import org.typelevel.otel4s.trace.Tracer
 
-@SuppressWarnings(Array("org.wartremover.warts.Any"))
+@SuppressWarnings(Array("org.wartremover.warts.Any", "org.wartremover.warts.AsInstanceOf"))
 object InterstellarApp:
   // The Stack:
   // 1. The fatal errors
@@ -31,6 +31,13 @@ object InterstellarApp:
 
   // 5. The environment handles the StarMap
   private type EffectStack[A] = ReaderT[ShipStack, StarMap, A]
+
+  private given MonadThrow[FatalErrorStack] =
+    summon[MonadError[FatalErrorStack, ShippingError]]
+      .asInstanceOf[MonadThrow[FatalErrorStack]]
+
+  private given MonadThrow[EffectStack] =
+    summon[MonadThrow[EffectStack]]
 
   def run(): Unit =
     given LoggerFactory[EffectStack] =

@@ -1,8 +1,13 @@
 package es.eriktorr
 package interstellar
 
+import interstellar.application.{ApplicationHelpers, FleetAssembly}
 import interstellar.domain.models.*
-import interstellar.domain.models.ShippingError.{InsufficientFuel, UnreachablePlanet}
+import interstellar.domain.models.ShippingError.{
+  CustomsRejection,
+  InsufficientFuel,
+  UnreachablePlanet,
+}
 import interstellar.infrastructure.api.{InterstellarApi, TracedHttp4s}
 import interstellar.infrastructure.persistence.DatabaseModule
 
@@ -100,6 +105,10 @@ object Main extends IOApp.Simple with ApplicationHelpers with TracedHttp4s:
                                     if retryOrder.hasRetries then queue.offer(retryOrder)
                                     else IO.unit
                                   }
+                                case CustomsRejection(planetName, cargo) =>
+                                  logger.error(context)(
+                                    s"❌ Customs rejected cargo '$cargo' for $planetName",
+                                  )
                         yield ()
 
         workers = Stream.range(1, 4).map(shipWorker).parJoinUnbounded

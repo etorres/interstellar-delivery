@@ -63,7 +63,12 @@ lazy val withBaseDeps: Project => Project =
         "org.typelevel" %% "cats-mtl" % "1.6.0",
         "org.typelevel" %% "log4cats-core" % "2.7.1",
         "org.typelevel" %% "otel4s-core-trace" % "0.15.1",
-      ),
+      ).map { dep =>
+        dep
+          .exclude("org.typelevel", "cats-effect")
+          .exclude("org.typelevel", "cats-effect-kernel")
+          .exclude("org.typelevel", "cats-effect-std")
+      },
     ),
   )
 

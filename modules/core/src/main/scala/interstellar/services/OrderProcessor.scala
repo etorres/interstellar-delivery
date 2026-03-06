@@ -22,7 +22,7 @@ final class OrderProcessor[F[_]: Monad](
   def processOrder(
       planetName: String,
       cargo: String,
-  )(using Raise[F, ShippingError]): F[Option[Ship]] =
+  )(using R: Raise[F, ShippingError]): F[Option[Ship]] =
     val program =
       for
         _ <- customs.inspectCargo(cargo)
@@ -34,6 +34,9 @@ final class OrderProcessor[F[_]: Monad](
     H.handleWith(program.map(_.some)): warnings =>
       val accumulated = warnings.toList.map(_.message).mkString(", ")
       val errorMsg = s"Order Failed due to Customs: $accumulated"
-      // Log the failure as a LogRecord so SecretOps can see/redact it
-      T.tell(Chain.one(LogRecord(LogLevel.ERROR, errorMsg, Map.empty)))
-        >> Option.empty[Ship].pure[F]
+      for
+        _ <- T.tell(Chain.one(LogRecord(LogLevel.ERROR, errorMsg, Map.empty)))
+        _ <- R.raise[ShippingError, Unit](
+          ShippingError.CustomsRejection(planetName, cargo),
+        )
+      yield Option.empty[Ship]
