@@ -2,19 +2,16 @@ package es.eriktorr
 package interstellar
 
 import interstellar.domain.model.*
-import interstellar.domain.services.ShippingService
 import interstellar.domain.services.ShippingService.ShippingError
 import interstellar.domain.services.ShippingService.ShippingError.{
   InsufficientFuel,
   UnreachablePlanet,
 }
-import interstellar.infrastructure.LogRecord
 import interstellar.infrastructure.api.{InterstellarApi, TracedHttp4s}
 import interstellar.infrastructure.persistence.DatabaseModule
 
-import cats.data.Chain
 import cats.effect.std.Queue
-import cats.effect.{IO, IOApp, Ref}
+import cats.effect.{IO, IOApp, IOLocal, Ref}
 import cats.implicits.*
 import cats.mtl.*
 import com.comcast.ip4s.{host, port}
@@ -33,7 +30,7 @@ import org.typelevel.otel4s.sdk.exporter.otlp.autoconfigure.OtlpExportersAutoCon
 import org.typelevel.otel4s.trace.{Tracer, TracerProvider}
 
 @SuppressWarnings(Array("org.wartremover.warts.Any"))
-object Main extends IOApp.Simple with Context with TracedHttp4s:
+object Main extends IOApp.Simple with ApplicationHelpers with TracedHttp4s:
   override def run: IO[Unit] =
     (
       OpenTelemetrySdk
@@ -45,7 +42,6 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
       for
         // A. Setup Shared Concurrent State
         queue <- Queue.bounded[IO, Order](10)
-        logRef <- Ref[IO].of(Chain.empty[LogRecord])
 
         // B. Static Configuration (The Environment)
         starMap = StarMap(
@@ -57,8 +53,7 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
         )
 
         // C. Define MTL Instances for our Effect stack (The Bridge)
-        given Ask[IO, StarMap] = Ask.const[IO, StarMap](starMap)
-        given Tell[IO, Chain[LogRecord]] = logCollector(logRef)
+        given Local[IO, StarMap] <- IOLocal[StarMap](starMap).map(_.asLocal)
 
         given MeterProvider[IO] = openTelemetry.sdk.meterProvider
         given TracerProvider[IO] = openTelemetry.sdk.tracerProvider
@@ -78,11 +73,7 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
             .evalMap(Ref[IO].of)
             .flatMap: cache =>
               // Cached Persistent State
-              given Stateful[IO, Ship] =
-                cachedStateful(workerId, shipStore, cache)
-
-              // Initialize services
-              val shippingService = ShippingService[IO]
+              given Stateful[IO, Ship] = cachedStateful(workerId, shipStore, cache)
 
               Stream
                 .fromQueueUnterminated(queue)
@@ -98,25 +89,26 @@ object Main extends IOApp.Simple with Context with TracedHttp4s:
                           )
                           _ <- span.addAttribute(Attribute("order.planet", order.planetName))
                           _ <- logger.info(context)(s"Attempting ${order.planetName}...")
-                          _ <- Handle
-                            .allow[ShippingError]:
-                              shippingService.deliver(order.planetName) >>
-                                logger.info(context)(s"✅ Finished ${order.planetName}.")
-                            .rescue:
-                              case UnreachablePlanet(planetName) =>
-                                logger.error(context)(s"❌ Planet $planetName not in map!")
-                              case InsufficientFuel(planetName, shipId) =>
-                                logger.error(context)(
-                                  s"❌ $shipId has insufficient fuel for $planetName",
-                                ) >> {
-                                  val retryOrder = order.decrementRetries
-                                  if retryOrder.hasRetries then queue.offer(retryOrder) else IO.unit
-                                }
+                          _ <-
+                            Handle
+                              .allow[ShippingError]:
+                                FleetAssembly.runSecretMission(starMap, order)
+                              .rescue:
+                                case UnreachablePlanet(planetName) =>
+                                  logger.error(context)(s"❌ Planet $planetName not in map!")
+                                case InsufficientFuel(planetName, shipId) =>
+                                  logger.error(context)(
+                                    s"❌ $shipId has insufficient fuel for $planetName",
+                                  ) >> {
+                                    val retryOrder = order.decrementRetries
+                                    if retryOrder.hasRetries then queue.offer(retryOrder)
+                                    else IO.unit
+                                  }
                         yield ()
 
         workers = Stream.range(1, 4).map(shipWorker).parJoinUnbounded
 
-        // E. Define the HTTP Serve
+        // E. Define the HTTP Server
         server =
           (
             OtelMetrics.serverMetricsOps[IO]().toResource,
