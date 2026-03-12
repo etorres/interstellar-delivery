@@ -2,8 +2,10 @@ package es.eriktorr
 package interstellar.application
 
 import interstellar.domain.models.*
-import interstellar.infrastructure.MtlBridge.{ioToMissionStack, given}
-import interstellar.infrastructure.{DualStreamFactory, LogRecord, MissionStack}
+import interstellar.infrastructure.{DualStreamFactory, LogRecord}
+import interstellar.infrastructure.effects.mission.MissionStack
+import interstellar.infrastructure.effects.mission.MissionStackBridge.ioToMissionStack
+import interstellar.infrastructure.effects.mission.MissionStackInstances.given
 import interstellar.security.SecretOps
 import interstellar.services.{CustomsService, OrderProcessor, ShippingService}
 

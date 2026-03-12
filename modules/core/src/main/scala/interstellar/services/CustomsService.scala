@@ -8,14 +8,19 @@ import cats.data.Chain
 import cats.implicits.*
 import cats.mtl.Chronicle
 
-final class CustomsService[F[_]: Monad](using
-    C: Chronicle[F, Chain[CustomsWarning]],
-):
-  def inspectCargo(
-      cargoType: String,
-  ): F[Unit] =
-    if cargoType == "Plutonium"
-    then C.confess(Chain(CustomsWarning("ILLEGAL CARGO DETECTED")))
-    else if cargoType == "Unlicensed Space Grapes"
-    then C.dictate(Chain(CustomsWarning("Minor smuggling: Grapes are unlicensed.")))
-    else ().pure[F]
+trait CustomsService[F[_]]:
+  def inspectCargo(cargoType: String): F[Unit]
+
+object CustomsService:
+  def apply[F[_]: Monad](using
+      C: Chronicle[F, Chain[CustomsWarning]],
+  ): CustomsService[F] =
+    new CustomsService[F]():
+      override def inspectCargo(
+          cargoType: String,
+      ): F[Unit] =
+        if cargoType == "Plutonium"
+        then C.confess(Chain(CustomsWarning("ILLEGAL CARGO DETECTED")))
+        else if cargoType == "Unlicensed Space Grapes"
+        then C.dictate(Chain(CustomsWarning("Minor smuggling: Grapes are unlicensed.")))
+        else ().pure[F]

@@ -111,24 +111,17 @@ object ShippingServiceTestRunner:
             State.inspect(_.logMessages.toVector)
 
           override def isTraceEnabled: TestEffect[Boolean] = monad.pure(traceEnabled)
-
           override def isDebugEnabled: TestEffect[Boolean] = monad.pure(debugEnabled)
-
           override def isInfoEnabled: TestEffect[Boolean] = monad.pure(infoEnabled)
-
           override def isWarnEnabled: TestEffect[Boolean] = monad.pure(warnEnabled)
-
           override def isErrorEnabled: TestEffect[Boolean] = monad.pure(errorEnabled)
 
           override def error(message: => String): TestEffect[Unit] =
             if errorEnabled then appendLogMessage(ERROR(message, None)) else noop
-
           override def error(t: Throwable)(message: => String): TestEffect[Unit] =
             if errorEnabled then appendLogMessage(ERROR(message, t.some)) else noop
-
           override def error(ctx: Map[String, String])(message: => String): TestEffect[Unit] =
             if errorEnabled then appendLogMessage(ERROR(message, None, ctx)) else noop
-
           override def error(
               ctx: Map[String, String],
               t: Throwable,
@@ -137,13 +130,10 @@ object ShippingServiceTestRunner:
 
           override def warn(message: => String): TestEffect[Unit] =
             if warnEnabled then appendLogMessage(WARN(message, None)) else noop
-
           override def warn(t: Throwable)(message: => String): TestEffect[Unit] =
             if warnEnabled then appendLogMessage(WARN(message, t.some)) else noop
-
           override def warn(ctx: Map[String, String])(message: => String): TestEffect[Unit] =
             if warnEnabled then appendLogMessage(WARN(message, None, ctx)) else noop
-
           override def warn(
               ctx: Map[String, String],
               t: Throwable,
@@ -152,13 +142,10 @@ object ShippingServiceTestRunner:
 
           override def info(message: => String): TestEffect[Unit] =
             if infoEnabled then appendLogMessage(INFO(message, None)) else noop
-
           override def info(t: Throwable)(message: => String): TestEffect[Unit] =
             if infoEnabled then appendLogMessage(INFO(message, t.some)) else noop
-
           override def info(ctx: Map[String, String])(message: => String): TestEffect[Unit] =
             if infoEnabled then appendLogMessage(INFO(message, None, ctx)) else noop
-
           override def info(
               ctx: Map[String, String],
               t: Throwable,
@@ -167,13 +154,10 @@ object ShippingServiceTestRunner:
 
           override def debug(message: => String): TestEffect[Unit] =
             if debugEnabled then appendLogMessage(DEBUG(message, None)) else noop
-
           override def debug(t: Throwable)(message: => String): TestEffect[Unit] =
             if debugEnabled then appendLogMessage(DEBUG(message, t.some)) else noop
-
           override def debug(ctx: Map[String, String])(message: => String): TestEffect[Unit] =
             if debugEnabled then appendLogMessage(DEBUG(message, None, ctx)) else noop
-
           override def debug(
               ctx: Map[String, String],
               t: Throwable,
@@ -182,13 +166,10 @@ object ShippingServiceTestRunner:
 
           override def trace(message: => String): TestEffect[Unit] =
             if traceEnabled then appendLogMessage(TRACE(message, None)) else noop
-
           override def trace(t: Throwable)(message: => String): TestEffect[Unit] =
             if traceEnabled then appendLogMessage(TRACE(message, t.some)) else noop
-
           override def trace(ctx: Map[String, String])(message: => String): TestEffect[Unit] =
             if traceEnabled then appendLogMessage(TRACE(message, None, ctx)) else noop
-
           override def trace(
               ctx: Map[String, String],
               t: Throwable,
